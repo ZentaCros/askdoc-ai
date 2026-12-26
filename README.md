@@ -7,9 +7,23 @@ sdk: docker
 pinned: false
 ---
 
+<div align="center">
+
 # AskDoc AI 📄🤖
 
 **Enterprise Document Q&A Chatbot powered by RAG + LLM**
+
+[![Live demo](https://img.shields.io/badge/Live_demo-d9541e?style=for-the-badge&logo=vercel&logoColor=white)](https://askdoc-ai-pi.vercel.app/)
+
+![FastAPI](https://img.shields.io/badge/FastAPI-1b2230?style=flat-square&logo=fastapi&logoColor=ff7a45)
+![Python](https://img.shields.io/badge/Python-1b2230?style=flat-square&logo=python&logoColor=ff7a45)
+![Groq](https://img.shields.io/badge/LLM-Groq_(GPT--OSS_120B)-1b2230?style=flat-square&labelColor=d9541e)
+![Retrieval](https://img.shields.io/badge/Retrieval-TF--IDF-1b2230?style=flat-square&labelColor=d9541e)
+![License](https://img.shields.io/badge/License-MIT-1b2230?style=flat-square&labelColor=d9541e)
+
+[Architecture](#architecture) · [Features](#features) · [Tech stack](#tech-stack) · [Setup](#setup) · [How it works](#how-it-works) · [API](#api-endpoints)
+
+</div>
 
 Upload any PDF document and ask questions about it. AskDoc AI uses Retrieval Augmented Generation (RAG) to find relevant sections and generate accurate, context-aware answers.
 
@@ -17,65 +31,36 @@ Upload any PDF document and ask questions about it. AskDoc AI uses Retrieval Aug
 
 ## Architecture
 
-```
-User uploads PDF
-       │
-       ▼
-┌──────────────────┐
-│  PDF Text        │  PyPDF2 extracts raw text
-│  Extraction      │
-└────────┬─────────┘
-         │
-         ▼
-┌──────────────────┐
-│  Text Chunking   │  Split into overlapping ~500 char chunks
-│  (Smart Split)   │  with sentence-boundary awareness
-└────────┬─────────┘
-         │
-         ▼
-┌──────────────────┐
-│  TF-IDF Index    │  Build term frequency-inverse document
-│  Building        │  frequency vectors for each chunk
-└────────┬─────────┘
-         │
-         ▼
-   Document Ready!
-         │
-   User asks question
-         │
-         ▼
-┌──────────────────┐
-│  Similarity      │  Cosine similarity between query
-│  Search          │  TF-IDF vector and chunk vectors
-└────────┬─────────┘
-         │
-    Top 3 chunks
-         │
-         ▼
-┌──────────────────┐
-│  RAG Prompt      │  Inject retrieved context into
-│  Assembly        │  structured LLM prompt
-└────────┬─────────┘
-         │
-         ▼
-┌──────────────────┐
-│  LLM (Groq)     │  GPT-OSS 120B generates answer
-│  Generation      │  grounded in document context
-└────────┬─────────┘
-         │
-         ▼
-   Answer + Sources
+```mermaid
+flowchart TB
+    subgraph upload ["When a PDF is uploaded"]
+        direction LR
+        A([User uploads PDF]) --> B["<b>PDF Text Extraction</b><br/>PyPDF2 extracts raw text"]
+        B --> C["<b>Text Chunking (Smart Split)</b><br/>Split into overlapping ~500 char chunks<br/>with sentence-boundary awareness"]
+        C --> D["<b>TF-IDF Index Building</b><br/>Build term frequency-inverse document<br/>frequency vectors for each chunk"]
+        D --> E([Document Ready!])
+    end
+    subgraph ask ["When the user asks a question"]
+        direction LR
+        F([User asks question]) --> G["<b>Similarity Search</b><br/>Cosine similarity between query<br/>TF-IDF vector and chunk vectors"]
+        G -->|Top 3 chunks| H["<b>RAG Prompt Assembly</b><br/>Inject retrieved context into<br/>structured LLM prompt"]
+        H --> I["<b>LLM (Groq)</b><br/>GPT-OSS 120B generates answer<br/>grounded in document context"]
+        I --> J([Answer + Sources])
+    end
+    upload --> ask
 ```
 
 ## Features
 
-- **PDF Upload** — Drag and drop or click to upload any PDF document
-- **Intelligent Chunking** — Splits text at sentence boundaries with configurable overlap
-- **TF-IDF Retrieval** — No external embedding API needed; fast, local similarity search
-- **RAG Pipeline** — Retrieved chunks are injected as context into the LLM prompt
-- **Groq LLM** — Uses GPT-OSS 120B via Groq's API for fast, high-quality responses
-- **Source Attribution** — Shows how many document chunks were used for each answer
-- **Modern Chat UI** — Dark-themed, responsive interface with real-time feedback
+| Feature | What it does |
+|:--|:--|
+| **PDF Upload** | Drag and drop or click to upload any PDF document |
+| **Intelligent Chunking** | Splits text at sentence boundaries with configurable overlap |
+| **TF-IDF Retrieval** | No external embedding API needed; fast, local similarity search |
+| **RAG Pipeline** | Retrieved chunks are injected as context into the LLM prompt |
+| **Groq LLM** | Uses GPT-OSS 120B via Groq's API for fast, high-quality responses |
+| **Source Attribution** | Shows how many document chunks were used for each answer |
+| **Modern Chat UI** | Dark-themed, responsive interface with real-time feedback |
 
 ## Tech Stack
 
@@ -87,25 +72,6 @@ User uploads PDF
 | PDF Parsing | PyPDF2 |
 | HTTP Client | httpx (async) |
 | Frontend | Vanilla HTML/CSS/JS |
-
-## Project Structure
-
-```
-askdoc-ai/
-├── app/
-│   ├── __init__.py
-│   ├── main.py          # FastAPI endpoints (/upload, /chat, /health)
-│   ├── config.py         # Environment configuration
-│   └── rag.py            # RAG pipeline (chunking, indexing, retrieval)
-├── static/
-│   ├── index.html        # Chat interface
-│   ├── style.css         # Dark theme styles
-│   └── script.js         # Frontend logic
-├── .env.example          # Environment template
-├── .gitignore
-├── requirements.txt
-└── README.md
-```
 
 ## Setup
 
@@ -143,16 +109,42 @@ python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| GET | `/` | Serve frontend |
-| GET | `/health` | Health check (document status, chunk count) |
-| POST | `/upload` | Upload and process a PDF file |
-| POST | `/chat` | Ask a question about the uploaded document |
+| `GET` | `/` | Serve frontend |
+| `GET` | `/health` | Health check (document status, chunk count) |
+| `POST` | `/upload` | Upload and process a PDF file |
+| `POST` | `/chat` | Ask a question about the uploaded document |
+
+## Project Structure
+
+<details>
+<summary>Show the folder tree</summary>
+
+```
+askdoc-ai/
+├── app/
+│   ├── __init__.py
+│   ├── main.py          # FastAPI endpoints (/upload, /chat, /health)
+│   ├── config.py         # Environment configuration
+│   └── rag.py            # RAG pipeline (chunking, indexing, retrieval)
+├── static/
+│   ├── index.html        # Chat interface
+│   ├── style.css         # Dark theme styles
+│   └── script.js         # Frontend logic
+├── .env.example          # Environment template
+├── .gitignore
+├── requirements.txt
+└── README.md
+```
+
+</details>
 
 ## Challenges & Solutions
 
-- **No External Embedding API**: Instead of relying on paid embedding APIs (OpenAI, Cohere), I implemented TF-IDF-based retrieval that runs entirely locally. This makes the system free to use and reduces latency.
-- **Chunk Boundary Quality**: Naive character-based splitting breaks mid-sentence. I implemented smart boundary detection that finds the nearest sentence ending (period/newline) within the chunk window.
-- **Async LLM Calls**: Used httpx async client with FastAPI to make non-blocking API calls to Groq, keeping the server responsive during LLM generation.
+| Challenge | Solution |
+|:--|:--|
+| **No External Embedding API** | Instead of relying on paid embedding APIs (OpenAI, Cohere), I implemented TF-IDF-based retrieval that runs entirely locally. This makes the system free to use and reduces latency. |
+| **Chunk Boundary Quality** | Naive character-based splitting breaks mid-sentence. I implemented smart boundary detection that finds the nearest sentence ending (period/newline) within the chunk window. |
+| **Async LLM Calls** | Used httpx async client with FastAPI to make non-blocking API calls to Groq, keeping the server responsive during LLM generation. |
 
 ## Future Improvements
 
